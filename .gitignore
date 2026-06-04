@@ -1,0 +1,28 @@
+# GitHub
+.secrets
+.unity-license
+*.ulf
+
+# AI configurations
+**/.claude/settings.local.json
+.gemini
+.aider*
+.roo
+
+# Commands and env files
+commands/TestResults
+commands/.env
+!commands/.env.example
+
+# Unity package lock files (auto-generated)
+**/Packages/packages-lock.json
+
+# Documentation
+.CONVENTIONS.md
+
+# Wiki project
+Unity-MCP.wiki
+
+# Claude Code subagent memory can leak here when an agent runs with its cwd inside this repo.
+# Canonical agent memory lives ONLY in the top-level infra repo; ignore it everywhere here.
+**/.claude/agent-memory/
