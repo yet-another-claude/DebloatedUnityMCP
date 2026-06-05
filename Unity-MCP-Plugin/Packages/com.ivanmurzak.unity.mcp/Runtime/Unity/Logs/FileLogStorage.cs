@@ -430,17 +430,22 @@ namespace com.IvanMurzak.Unity.MCP
 
         public virtual void Dispose()
         {
-            if (!_isDisposed.TrySetTrue())
+            if (_isDisposed.Value)
                 return; // already disposed
 
             try
             {
+                // Flush BEFORE setting the disposed flag, otherwise Flush() bails out
+                // with a warning and the last buffered entries are dropped.
                 Flush();
             }
             finally
             {
-                fileWriteStream?.Dispose();
-                fileWriteStream = null;
+                if (_isDisposed.TrySetTrue())
+                {
+                    fileWriteStream?.Dispose();
+                    fileWriteStream = null;
+                }
             }
 
             GC.SuppressFinalize(this);

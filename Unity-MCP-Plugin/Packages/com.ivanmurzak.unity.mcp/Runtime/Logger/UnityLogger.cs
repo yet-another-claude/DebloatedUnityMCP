@@ -78,10 +78,23 @@ namespace com.IvanMurzak.Unity.MCP.Utils
 
         public void Log<TState>(LogLevelMicrosoft logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            if (!IsEnabled(logLevel)) return;
-
             if (formatter == null) throw new ArgumentNullException(nameof(formatter));
             if (state == null) throw new ArgumentNullException(nameof(state));
+
+            string? renderedMessage = null;
+
+            // The precompiled McpPlugin DLL warns on every tool/prompt/resource notification fired
+            // before the deferred SignalR connect (3x per domain reload). Not actionable - demote to Debug.
+            if (logLevel == LogLevelMicrosoft.Warning)
+            {
+                renderedMessage = formatter(state, exception);
+                if (renderedMessage.Contains("Connection not available and auto-reconnect disabled"))
+                    logLevel = LogLevelMicrosoft.Debug;
+            }
+
+            if (!IsEnabled(logLevel)) return;
+
+            renderedMessage ??= formatter(state, exception);
 
             // Map LogLevel to short names
 #if UNITY_EDITOR
@@ -95,7 +108,7 @@ namespace com.IvanMurzak.Unity.MCP.Utils
                 LogLevelMicrosoft.Trace => "<color=#aaaaaa>trce:</color>",
                 _ => "<color=#ffffff>none</color>"
             };
-            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] <color=#B4FF32>[AI]</color> <color={_categoryColor}><b>{_categoryName}</b></color> {formatter(state, exception)}";
+            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] <color=#B4FF32>[AI]</color> <color={_categoryColor}><b>{_categoryName}</b></color> {renderedMessage}";
 #else
             string logLevelShort = logLevel switch
             {
@@ -107,7 +120,7 @@ namespace com.IvanMurzak.Unity.MCP.Utils
                 LogLevelMicrosoft.Trace => "trce:",
                 _ => "none"
             };
-            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] [AI] {_categoryName} {formatter(state, exception)}";
+            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] [AI] {_categoryName} {renderedMessage}";
 #endif
 
             switch (logLevel)
